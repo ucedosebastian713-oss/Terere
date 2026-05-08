@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BET POISSON V4 - Elite Edition</title>
+    <style>
+        :root {
+            --primary-red: #D32F2F;
+            --luxury-white: #FFFFFF;
+            --soft-gray: #F8F9FA;
+            --text-dark: #212121;
+            --border-color: #E0E0E0;
+            --success-green: #4CAF50;
+            --warning-yellow: #FFC107;
+            --danger-red: #F44336;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--soft-gray); color: var(--text-dark); margin: 0; padding-bottom: 85px; }
+
+        header { background: var(--luxury-white); padding: 15px; text-align: center; border-bottom: 3px solid var(--primary-red); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        h1 { margin: 0; font-size: 1.3rem; color: var(--primary-red); letter-spacing: 2px; font-weight: 800; }
+
+        .tab-container { display: flex; justify-content: space-around; background: var(--luxury-white); position: fixed; bottom: 0; width: 100%; border-top: 1px solid var(--border-color); z-index: 1000; height: 65px; }
+        .tab-btn { padding: 10px; border: none; background: none; flex: 1; cursor: pointer; color: #9e9e9e; font-weight: 700; font-size: 0.75rem; transition: 0.3s; }
+        .tab-btn.active { color: var(--primary-red); border-top: 4px solid var(--primary-red); background: #fff5f5; }
+
+        .page { display: none; padding: 15px; animation: slideUp 0.3s ease-out; }
+        .page.active { display: block; }
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .card { background: var(--luxury-white); border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid var(--border-color); }
+        label { display: block; margin-bottom: 8px; font-weight: 700; font-size: 0.85rem; color: #666; text-transform: uppercase; }
+        
+        select, textarea, input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); background: #fff; margin-bottom: 15px; font-size: 1rem; color: var(--text-dark); }
+        
+        .btn-main { background: var(--primary-red); color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; font-weight: 800; width: 100%; transition: 0.3s; font-size: 1rem; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary-red); color: var(--primary-red); padding: 12px; border-radius: 10px; cursor: pointer; width: 100%; margin-top: 10px; font-weight: 700; }
+
+        /* ANILLOS CORREGIDOS */
+        .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .circle-container { text-align: center; background: #fff; padding: 5px; }
+        .circle-svg { width: 85px; height: 85px; transform: rotate(-90deg); }
+        .circle-bg { fill: none; stroke: #f0f0f0; stroke-width: 8; }
+        .circle-progress { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .percent-text { font-size: 0.8rem; font-weight: 800; margin-top: 5px; display: block; line-height: 1.2; }
+
+        .section-title { background: #fef2f2; color: var(--primary-red); padding: 10px 15px; border-radius: 8px; font-size: 0.85rem; margin: 25px 0 12px 0; font-weight: 800; border-left: 4px solid var(--primary-red); }
+        .match-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .match-val { font-weight: 800; color: var(--primary-red); background: #fff1f1; padding: 4px 8px; border-radius: 5px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>BET POISSON V4</h1>
+</header>
+
+<div id="tab-calc" class="page active">
+    <div class="card">
+        <label>Liga Seleccionada</label>
+        <select id="select-liga" onchange="updateTeams()"></select>
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;"><label>Local</label><select id="select-local"></select></div>
+            <div style="flex: 1;"><label>Visitante</label><select id="select-visitante"></select></div>
+        </div>
+        <button class="btn-main" onclick="calculateMatch()">Generar Predicción</button>
+    </div>
+    <div id="results-area" class="card hidden">
+        <div class="results-grid" id="main-circles"></div>
+        <button class="btn-outline" onclick="importToCoupons()">Importar a Cupones Listos</button>
+        <div id="top-results"></div>
+    </div>
+</div>
+
+<div id="tab-leagues" class="page">
+    <div class="card">
+        <h3 style="margin-top:0">Carga de Datos Soccerstats</h3>
+        <select id="manage-liga-select"></select>
+        <label>Tabla LOCAL</label>
+        <textarea id="data-home" rows="4" placeholder="Pega tabla local..."></textarea>
+        <label>Tabla VISITANTE</label>
+        <textarea id="data-away" rows="4" placeholder="Pega tabla visitante..."></textarea>
+        <button class="btn-main" onclick="saveLeagueData()">Guardar Datos de Liga</button>
+    </div>
+    <div class="card">
+        <button class="btn-outline" style="border-color: #333; color: #333;" onclick="clearAllData()">Limpiar Todo (Reset App)</button>
+    </div>
+</div>
+
+<div id="tab-coupons" class="page">
+    <div id="coupons-container"></div>
+</div>
+
+<div id="tab-filters" class="page">
+    <div class="card">
+        <h3 style="margin-top:0">Visibilidad de Mercados</h3>
+        <div id="filters-list"></div>
+    </div>
+</div>
+
+<nav class="tab-container">
+    <button class="tab-btn active" onclick="showTab('tab-calc', this)">CALC</button>
+    <button class="tab-btn" onclick="showTab('tab-leagues', this)">LIGAS</button>
+    <button class="tab-btn" onclick="showTab('tab-coupons', this)">CUPONES</button>
+    <button class="tab-btn" onclick="showTab('tab-filters', this)">FILTROS</button>
+</nav>
+
+<script>
+    const LEAGUE_LIST = [
+        { cat: "EUROPA TOP 5", name: "🇬🇧 England - Premier League" },
+        { cat: "EUROPA TOP 5", name: "🇬🇧 England - League 1" },
+        { cat: "EUROPA TOP 5", name: "🇬🇧 England - League 2" },
+        { cat: "EUROPA TOP 5", name: "🇪🇸 Spain - La Liga" },
+        { cat: "EUROPA TOP 5", name: "🇮🇹 Italy - Serie A" },
+        { cat: "EUROPA TOP 5", name: "🇮🇹 Italy - Serie B" },
+        { cat: "EUROPA TOP 5", name: "🇫🇷 France - Ligue 1" },
+        { cat: "EUROPA TOP 5", name: "🇫🇷 France - Ligue 2" },
+        { cat: "EUROPA TOP 5", name: "🇩🇪 Germany - Bundesliga" },
+        { cat: "EUROPA TOP 5", name: "🇩🇪 Germany - Bundesliga 2" },
+        { cat: "AMÉRICA LATINA", name: "🇦🇷 Argentina - Liga Profesional" },
+        { cat: "AMÉRICA LATINA", name: "🇧🇷 Brazil - Serie A" },
+        { cat: "AMÉRICA LATINA", name: "🇧🇷 Brazil - Serie B" },
+        { cat: "AMÉRICA LATINA", name: "🇨🇱 Chile - Liga Profesional" },
+        { cat: "AMÉRICA LATINA", name: "🇨🇴 Colombia - Primera A" },
+        { cat: "AMÉRICA LATINA", name: "🇲🇽 Mexico - Liga MX" },
+        { cat: "AMÉRICA LATINA", name: "🇵🇪 Peru - Primera División" },
+        { cat: "AMÉRICA LATINA", name: "🇺🇾 Uruguay - Primera División" },
+        { cat: "AMÉRICA LATINA", name: "🇵🇾 Paraguay - Primera División" },
+        { cat: "OTRAS REGIONES", name: "🇵🇹 Portugal - Liga Portugal" },
+        { cat: "OTRAS REGIONES", name: "🇧🇪 Belgium - Pro League" },
+        { cat: "OTRAS REGIONES", name: "🇳🇱 Netherlands - Eredivisie" },
+        { cat: "OTRAS REGIONES", name: "🇦🇹 Austria - Bundesliga" },
+        { cat: "OTRAS REGIONES", name: "🇸🇪 Sweden - Allsvenskan" },
+        { cat: "OTRAS REGIONES", name: "🇯🇵 Japan - J-League" },
+        { cat: "OTRAS REGIONES", name: "🇯🇵 Japan - J2" },
+        { cat: "OTRAS REGIONES", name: "🇯🇵 Japan - J3" },
+        { cat: "OTRAS REGIONES", name: "🇰🇷 South Korea - K League" },
+        { cat: "OTRAS REGIONES", name: "🇰🇷 South Korea - K2" },
+        { cat: "OTRAS REGIONES", name: "🇦🇺 Australia - A-League" },
+        { cat: "OTRAS REGIONES", name: "🇳🇴 Norway - Eliteserien" },
+        { cat: "OTRAS REGIONES", name: "🇨🇭 Switzerland - Super League" },
+        { cat: "OTRAS REGIONES", name: "🇺🇦 Ukraine - Premier League" },
+        { cat: "OTRAS REGIONES", name: "🇩🇰 Denmark - Superliga" },
+        { cat: "OTRAS REGIONES", name: "🇧🇬 Bulgaria - First League" },
+        { cat: "OTRAS REGIONES", name: "🇧🇾 Belarus - Premier League" },
+        { cat: "OTRAS REGIONES", name: "🇹🇷 Turkey - Süper Lig" }
+    ];
+
+    let db = JSON.parse(localStorage.getItem('bet_poisson_v4')) || { leagues: {}, coupons: [], filters: {} };
+    let currentPrediction = null;
+
+    const MARKETS = [
+        { id: 'FT', label: 'FULLTIME (>= 65%)', threshold: 65 },
+        { id: 'O05', label: 'OVER 0.5 (>= 100%)', threshold: 100 },
+        { id: 'O15', label: 'OVER 1.5 (>= 80%)', threshold: 80 },
+        { id: 'O25', label: 'OVER 2.5 (>= 65%)', threshold: 65 },
+        { id: 'O35', label: 'OVER 3.5 (>= 55%)', threshold: 55 },
+        { id: 'U35', label: 'UNDER 3.5 (>= 80%)', threshold: 80 },
+        { id: 'BTTS', label: 'BTTS SI (>= 70%)', threshold: 70 },
+        { id: 'EXACT', label: 'MARCADORES EXACTOS', threshold: 0 }
+    ];
+
+    if (Object.keys(db.filters).length === 0) MARKETS.forEach(m => db.filters[m.id] = true);
+
+    function factorial(n) { return n <= 1 ? 1 : n * factorial(n - 1); }
+    function poisson(lambda, k) { return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k); }
+
+    function parseTable(text) {
+        const rows = text.trim().split('\n');
+        let teams = {};
+        rows.forEach(row => {
+            const parts = row.split(/\t|\s{2,}/);
+            if (parts.length >= 8) {
+                const name = parts[1].trim();
+                teams[name] = { gp: parseInt(parts[2]), gf: parseInt(parts[6]), ga: parseInt(parts[7]) };
+            }
+        });
+        return teams;
+    }
+
+    function init() {
+        const selects = [document.getElementById('select-liga'), document.getElementById('manage-liga-select')];
+        let currentCat = "";
+        LEAGUE_LIST.forEach(l => {
+            if (l.cat !== currentCat) {
+                currentCat = l.cat;
+                selects.forEach(s => {
+                    let group = document.createElement('optgroup');
+                    group.label = currentCat;
+                    s.appendChild(group);
+                });
+            }
+            const hasData = db.leagues[l.name] ? " ✅" : " ❌";
+            selects.forEach(s => {
+                let opt = document.createElement('option');
+                opt.value = l.name;
+                opt.text = l.name + hasData;
+                s.lastChild.appendChild(opt);
+            });
+        });
+        updateTeams();
+    }
+
+    function saveLeagueData() {
+        const name = document.getElementById('manage-liga-select').value;
+        const hData = document.getElementById('data-home').value;
+        const aData = document.getElementById('data-away').value;
+        if(!hData || !aData) return alert("Pega ambas tablas");
+        const hTeams = parseTable(hData);
+        const aTeams = parseTable(aData);
+        let thgf = 0, thgp = 0, tagf = 0, tagp = 0, thga = 0, taga = 0;
+        for(let t in hTeams) { thgf += hTeams[t].gf; thga += hTeams[t].ga; thgp += hTeams[t].gp; }
+        for(let t in aTeams) { tagf += aTeams[t].gf; taga += aTeams[t].ga; tagp += aTeams[t].gp; }
+        db.leagues[name] = { homeTeams: hTeams, awayTeams: aTeams, ahS: thgf/thgp, ahC: thga/thgp, aaS: tagf/tagp, aaC: taga/tagp };
+        saveDB(); alert("Datos guardados"); location.reload();
+    }
+
+    function updateTeams() {
+        const liga = db.leagues[document.getElementById('select-liga').value];
+        const hSelect = document.getElementById('select-local');
+        const vSelect = document.getElementById('select-visitante');
+        hSelect.innerHTML = ""; vSelect.innerHTML = "";
+        if(!liga) return;
+        Object.keys(liga.homeTeams).sort().forEach(t => hSelect.innerHTML += `<option>${t}</option>`);
+        Object.keys(liga.awayTeams).sort().forEach(t => vSelect.innerHTML += `<option>${t}</option>`);
+    }
+
+    function calculateMatch() {
+        const liga = db.leagues[document.getElementById('select-liga').value];
+        if(!liga) return alert("Carga datos primero.");
+        const hT = liga.homeTeams[document.getElementById('select-local').value];
+        const vT = liga.awayTeams[document.getElementById('select-visitante').value];
+        const expH = (hT.gf/hT.gp / liga.ahS) * (vT.ga/vT.gp / liga.aaC) * liga.ahS;
+        const expV = (vT.gf/vT.gp / liga.aaS) * (hT.ga/hT.gp / liga.ahC) * liga.aaS;
+        let pH = [], pV = [];
+        for(let i=0; i<=10; i++) { pH[i] = poisson(expH, i); pV[i] = poisson(expV, i); }
+        let wH = 0, d = 0, wV = 0, bS = 0, g = {0.5:0, 1.5:0, 2.5:0, 3.5:0}, sc = [];
+        for(let i=0; i<=10; i++){
+            for(let j=0; j<=10; j++){
+                let p = pH[i]*pV[j];
+                if(i>j) wH+=p; else if(i===j) d+=p; else wV+=p;
+                if(i>0 && j>0) bS+=p;
+                if(i+j>0.5) g[0.5]+=p; if(i+j>1.5) g[1.5]+=p; if(i+j>2.5) g[2.5]+=p; if(i+j>3.5) g[3.5]+=p;
+                sc.push({s:`${i} - ${j}`, p: p*100});
+            }
+        }
+        currentPrediction = {
+            match: `${document.getElementById('select-local').value} vs ${document.getElementById('select-visitante').value}`,
+            winH: wH*100, draw: d*100, winV: wV*100, o05: g[0.5]*100, o15: g[1.5]*100, o25: g[2.5]*100, o35: g[3.5]*100, u35: (1-g[3.5])*100, btts: bS*100,
+            scores: sc.sort((a,b)=>b.p-a.p).slice(0,5)
+        };
+        renderResults();
+    }
+
+    function createCircle(label, percent) {
+        const color = percent >= 60 ? 'var(--success-green)' : (percent >= 40 ? 'var(--warning-yellow)' : 'var(--danger-red)');
+        const radius = 36;
+        const circumference = 2 * Math.PI * radius;
+        const offset = circumference - (percent / 100 * circumference);
+        return `
+            <div class="circle-container">
+                <svg class="circle-svg" viewBox="0 0 80 80">
+                    <circle class="circle-bg" cx="40" cy="40" r="${radius}"></circle>
+                    <circle class="circle-progress" cx="40" cy="40" r="${radius}" 
+                        style="stroke: ${color}; stroke-dasharray: ${circumference}; stroke-dashoffset: ${offset};"></circle>
+                </svg>
+                <span class="percent-text" style="color: ${color}">${label}<br>${percent.toFixed(1)}%</span>
+            </div>`;
+    }
+
+    function renderResults() {
+        document.getElementById('results-area').classList.remove('hidden');
+        const grid = document.getElementById('main-circles');
+        grid.innerHTML = createCircle('Gana L.', currentPrediction.winH) + createCircle('Empate', currentPrediction.draw) + createCircle('Gana V.', currentPrediction.winV) +
+                         createCircle('Over 1.5', currentPrediction.o15) + createCircle('Over 2.5', currentPrediction.o25) + createCircle('BTTS Si', currentPrediction.btts);
+        const top = document.getElementById('top-results');
+        top.innerHTML = "<div class='section-title'>Top 5 Marcadores Exactos</div>";
+        currentPrediction.scores.forEach(s => top.innerHTML += `<div class='match-row'><span>${s.s}</span><span class='match-val'>${s.p.toFixed(1)}%</span></div>`);
+    }
+
+    function showTab(id, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        if(id === 'tab-coupons') renderCoupons();
+        if(id === 'tab-filters') renderFilters();
+    }
+
+    function importToCoupons() { db.coupons.push({...currentPrediction}); saveDB(); alert("Guardado en Cupones"); }
+
+    function renderCoupons() {
+        const container = document.getElementById('coupons-container');
+        container.innerHTML = "<h3>Cupones Listos</h3>";
+        MARKETS.forEach(m => {
+            if (!db.filters[m.id]) return;
+            let matches = [];
+            if(m.id==='FT') matches = db.coupons.filter(c => c.winH >= 65 || c.winV >= 65);
+            else if(m.id==='O05') matches = db.coupons.filter(c => c.o05 >= 100);
+            else if(m.id==='O15') matches = db.coupons.filter(c => c.o15 >= 80);
+            else if(m.id==='O25') matches = db.coupons.filter(c => c.o25 >= 65);
+            else if(m.id==='O35') matches = db.coupons.filter(c => c.o35 >= 55);
+            else if(m.id==='U35') matches = db.coupons.filter(c => c.u35 >= 80);
+            else if(m.id==='BTTS') matches = db.coupons.filter(c => c.btts >= 70);
+            else if(m.id==='EXACT') matches = db.coupons.filter(c => !['0 - 0', '1 - 0', '0 - 1'].includes(c.scores[0].s));
+
+            if(matches.length > 0) {
+                container.innerHTML += `<div class="section-title">${m.label}</div>`;
+                matches.forEach(match => {
+                    let val = m.id === 'FT' ? (match.winH >= 65 ? "Gana L" : "Gana V") : (m.id === 'EXACT' ? match.scores[0].s : "");
+                    container.innerHTML += `<div class="card" style="padding:10px; margin-bottom:5px;"><div class="match-row"><span style="font-size:0.8rem">${match.match}</span><span class="match-val">${val}</span></div></div>`;
+                });
+            }
+        });
+    }
+
+    function renderFilters() {
+        const container = document.getElementById('filters-list');
+        container.innerHTML = "";
+        MARKETS.forEach(m => {
+            container.innerHTML += `<div style="display:flex; justify-content:space-between; padding:15px 0; border-bottom:1px solid #eee;">
+                <span>${m.label}</span>
+                <input type="checkbox" style="width:20px" ${db.filters[m.id] ? 'checked' : ''} onchange="db.filters['${m.id}']=!db.filters['${m.id}']; saveDB();">
+            </div>`;
+        });
+    }
+
+    function saveDB() { localStorage.setItem('bet_poisson_v4', JSON.stringify(db)); }
+    function clearAllData() { if(confirm("¿Borrar todo?")) { localStorage.removeItem('bet_poisson_v4'); location.reload(); } }
+    init();
+</script>
+</body>
+</html>
